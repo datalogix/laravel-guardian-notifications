@@ -5,68 +5,61 @@ namespace Datalogix\GuardianNotifications\Tests\Feature;
 use Datalogix\Guardian\Enums\AccountEvent;
 use Datalogix\Guardian\Fortress;
 use Datalogix\Guardian\Guardian;
+use Datalogix\Guardian\Testing\Fixtures\Enums\PlanAccountEvent;
 use Datalogix\GuardianNotifications\Notifications\SecurityAlertNotification;
 use Datalogix\GuardianNotifications\NotificationsPlugin;
-use Datalogix\GuardianNotifications\Tests\TestCase;
-use Datalogix\GuardianPluginKit\Testing\Fixtures\Enums\PlanAccountEvent;
 use Illuminate\Support\Facades\Notification;
 
-class EventTypesTest extends TestCase
-{
-    protected function fortresses(): array
-    {
-        return [Fortress::make()->basic()->plugin(NotificationsPlugin::make())];
-    }
+use function Orchestra\Testbench\Pest\defineEnvironment;
 
-    public function test_a_security_event_of_a_plugin_sends_its_mail(): void
-    {
-        Notification::fake();
-        Guardian::registerAccountEvents(PlanAccountEvent::class);
-        $user = $this->createUser();
+defineEnvironment(function () {
+    $this->withFortresses(fn (): array => [Fortress::make()->basic()->plugin(NotificationsPlugin::make())]);
+});
 
-        Guardian::getDefaultFortress()->recordAccountEvent($user, PlanAccountEvent::PlanChanged, ['plan' => 'pro']);
+test('a security event of a plugin sends its mail', function () {
+    Notification::fake();
+    Guardian::registerAccountEvents(PlanAccountEvent::class);
+    $user = $this->createUser();
 
-        Notification::assertSentTo($user, SecurityAlertNotification::class, function (SecurityAlertNotification $notification) use ($user) {
-            $mail = $notification->toMail($user);
+    Guardian::getDefaultFortress()->recordAccountEvent($user, PlanAccountEvent::PlanChanged, ['plan' => 'pro']);
 
-            return $mail->subject === 'Your plan was changed'
-                && in_array('Your plan is now pro.', $mail->introLines, true)
-                && $mail->actionUrl === 'https://example.com/plan';
-        });
-    }
+    Notification::assertSentTo($user, SecurityAlertNotification::class, function (SecurityAlertNotification $notification) use ($user): bool {
+        $mail = $notification->toMail($user);
 
-    public function test_a_security_event_of_a_plugin_is_turned_on_and_off_by_value(): void
-    {
-        Guardian::registerAccountEvents(PlanAccountEvent::class);
-        $plugin = NotificationsPlugin::make();
+        return $mail->subject === 'Your plan was changed'
+            && in_array('Your plan is now pro.', $mail->introLines, true)
+            && $mail->actionUrl === 'https://example.com/plan';
+    });
+});
 
-        $this->assertTrue($plugin->sends(PlanAccountEvent::PlanChanged));
-        $this->assertFalse($plugin->sends(PlanAccountEvent::Invoice));
+test('a security event of a plugin is turned on and off by value', function () {
+    Guardian::registerAccountEvents(PlanAccountEvent::class);
+    $plugin = NotificationsPlugin::get();
 
-        $plugin->alert('plan_changed', false)->alert(PlanAccountEvent::Invoice);
+    expect($plugin->sends(PlanAccountEvent::PlanChanged))->toBeTrue();
+    expect($plugin->sends(PlanAccountEvent::InvoiceIssued))->toBeFalse();
 
-        $this->assertFalse($plugin->sends(PlanAccountEvent::PlanChanged));
-        $this->assertTrue($plugin->sends(PlanAccountEvent::Invoice));
-    }
+    $plugin->configure(also: [PlanAccountEvent::InvoiceIssued], except: ['plan_changed']);
 
-    public function test_an_account_event_of_a_plugin_that_is_not_a_security_event_is_never_sent(): void
-    {
-        Notification::fake();
-        Guardian::registerAccountEvents(PlanAccountEvent::class);
-        NotificationsPlugin::get()->alert(PlanAccountEvent::PaymentFailed);
+    expect($plugin->sends(PlanAccountEvent::PlanChanged))->toBeFalse();
+    expect($plugin->sends(PlanAccountEvent::InvoiceIssued))->toBeTrue();
+});
 
-        Guardian::getDefaultFortress()->recordAccountEvent($this->createUser(), PlanAccountEvent::PaymentFailed);
+test('an account event of a plugin that is not a security event is never sent', function () {
+    Notification::fake();
+    Guardian::registerAccountEvents(PlanAccountEvent::class);
+    NotificationsPlugin::get()->configure(also: [PlanAccountEvent::PaymentFailed]);
 
-        $this->assertFalse(NotificationsPlugin::get()->sends(PlanAccountEvent::PaymentFailed));
-        Notification::assertNothingSent();
-    }
+    Guardian::getDefaultFortress()->recordAccountEvent($this->createUser(), PlanAccountEvent::PaymentFailed);
 
-    public function test_without_alerts_turns_off_those_of_the_plugins_too(): void
-    {
-        Guardian::registerAccountEvents(PlanAccountEvent::class);
-        $plugin = NotificationsPlugin::make()->withoutAlerts();
+    expect(NotificationsPlugin::get()->sends(PlanAccountEvent::PaymentFailed))->toBeFalse();
+    Notification::assertNothingSent();
+});
 
-        $this->assertFalse($plugin->sends(PlanAccountEvent::PlanChanged));
-        $this->assertFalse($plugin->sends(AccountEvent::PasswordChanged));
-    }
-}
+test('an empty only turns off those of the plugins too', function () {
+    Guardian::registerAccountEvents(PlanAccountEvent::class);
+    $plugin = NotificationsPlugin::get()->configure(only: []);
+
+    expect($plugin->sends(PlanAccountEvent::PlanChanged))->toBeFalse();
+    expect($plugin->sends(AccountEvent::PasswordChanged))->toBeFalse();
+});

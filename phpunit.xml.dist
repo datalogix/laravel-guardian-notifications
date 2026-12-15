@@ -5,8 +5,17 @@
          colors="true"
 >
     <testsuites>
+        <testsuite name="Unit">
+            <directory suffix="Test.php">./tests/Unit</directory>
+        </testsuite>
         <testsuite name="Feature">
             <directory suffix="Test.php">./tests/Feature</directory>
+        </testsuite>
+        <testsuite name="Blade">
+            <directory suffix="Test.php">./tests/Blade</directory>
+        </testsuite>
+        <testsuite name="Tallkit">
+            <directory suffix="Test.php">./tests/Tallkit</directory>
         </testsuite>
     </testsuites>
     <php>

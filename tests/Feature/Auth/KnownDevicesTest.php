@@ -3,55 +3,48 @@
 namespace Datalogix\GuardianNotifications\Tests\Feature\Auth;
 
 use Datalogix\Guardian\Fortress;
-use Datalogix\Guardian\Support\PostAuthenticationFlow;
+use Datalogix\Guardian\Support\Flow\LoginAttempt;
+use Datalogix\Guardian\Support\Flow\PostAuthenticationFlow;
+use Datalogix\GuardianDevices\DevicesPlugin;
+use Datalogix\GuardianNotifications\Exceptions\NotificationsConfigurationException;
 use Datalogix\GuardianNotifications\NotificationsPlugin;
-use Datalogix\GuardianNotifications\Tests\TestCase;
-use Datalogix\GuardianPluginKit\Support\KnownDevices;
 use Illuminate\Support\Facades\Notification;
 use Symfony\Component\HttpFoundation\Cookie;
 
-class KnownDevicesTest extends TestCase
-{
-    protected function fortresses(): array
-    {
-        $fortress = Fortress::make()->basic()->plugin(NotificationsPlugin::make());
+use function Orchestra\Testbench\Pest\defineEnvironment;
 
-        KnownDevices::trackWhen($fortress, 'plans', fn () => true);
+defineEnvironment(function () {
+    $this->withFortresses(fn (): array => [Fortress::make()->basic()->plugin(DevicesPlugin::make())->plugin(NotificationsPlugin::make())]);
+});
 
-        return [$fortress];
-    }
+test('the new device alert needs the devices plugin', function () {
+    $fortress = Fortress::make()->id('app')->plugin($plugin = NotificationsPlugin::make(also: ['logged_in_from_new_device']));
 
-    public function test_the_new_device_alert_tracks_them(): void
-    {
-        $this->assertTrue(KnownDevices::tracks(Fortress::make()->id('app')->plugin(NotificationsPlugin::make(newDevice: true))));
-        $this->assertFalse(KnownDevices::tracks(Fortress::make()->id('app')->plugin(NotificationsPlugin::make())));
-    }
+    expect(fn () => $plugin->validate($fortress))->toThrow(NotificationsConfigurationException::class, NotificationsConfigurationException::newDevicesWithoutTracking('app')->getMessage());
+});
 
-    public function test_turning_the_alert_off_stops_tracking_them(): void
-    {
-        $fortress = Fortress::make()->id('app')->plugin($plugin = NotificationsPlugin::make(newDevice: true));
+test('the new device alert with the devices plugin is valid', function () {
+    $fortress = Fortress::make()->id('app')->plugin(DevicesPlugin::make())->plugin($plugin = NotificationsPlugin::make(also: ['logged_in_from_new_device']));
 
-        $plugin->alert('new_device', false);
+    $plugin->validate($fortress);
 
-        $this->assertFalse(KnownDevices::tracks($fortress));
-    }
+    expect(DevicesPlugin::enabledFor($fortress))->toBeTrue();
+});
 
-    public function test_a_condition_given_again_under_the_same_name_takes_the_place_of_the_first(): void
-    {
-        $fortress = Fortress::make()->id('app')->plugin(NotificationsPlugin::make(newDevice: true));
+test('turning the alert off does not need it', function () {
+    $fortress = Fortress::make()->id('app')->plugin($plugin = NotificationsPlugin::make(also: ['logged_in_from_new_device']));
 
-        KnownDevices::trackWhen($fortress, 'new-device-alert', fn () => false);
+    $plugin->configure(except: ['logged_in_from_new_device']);
+    $plugin->validate($fortress);
 
-        $this->assertFalse(KnownDevices::tracks($fortress));
-    }
+    expect(DevicesPlugin::enabledFor($fortress))->toBeFalse();
+});
 
-    public function test_a_sign_in_tracked_for_another_plugin_does_not_alert(): void
-    {
-        Notification::fake();
+test('a login tracked without the alert does not alert', function () {
+    Notification::fake();
 
-        app(PostAuthenticationFlow::class)->handle($this->createUser(), false, 'password');
+    app(PostAuthenticationFlow::class)->handle(new LoginAttempt($this->createUser(), false, 'password'));
 
-        $this->assertNotNull(collect(app('cookie')->getQueuedCookies())->first(fn (Cookie $cookie) => str_ends_with($cookie->getName(), '_devices')));
-        Notification::assertNothingSent();
-    }
-}
+    expect(collect(app('cookie')->getQueuedCookies())->first(fn (Cookie $cookie) => str_ends_with($cookie->getName(), '_devices')))->not->toBeNull();
+    Notification::assertNothingSent();
+});

@@ -5,5 +5,9 @@
     "IP address: :ip": "Endereço IP: :ip",
     "Device: :device": "Dispositivo: :device",
     "If you didn't do this, contact us right away.": "Se não foi você, fale conosco imediatamente.",
-    "If you didn't do this, reset your password right away and contact us.": "Se não foi você, redefina sua senha agora mesmo e entre em contato conosco."
+    "If you didn't do this, reset your password right away and contact us.": "Se não foi você, redefina sua senha agora mesmo e entre em contato conosco.",
+    "Security alerts": "Alertas de segurança",
+    "Choose which of these alerts you get. The others always come.": "Escolha quais destes alertas você recebe. Os outros sempre chegam.",
+    "Save": "Salvar",
+    "Your alert preferences were saved.": "Suas preferências de alerta foram salvas."
 }
