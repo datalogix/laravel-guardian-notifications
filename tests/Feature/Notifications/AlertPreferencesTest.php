@@ -44,7 +44,7 @@ test('the page lists the optional alerts the fortress sends', function () {
     expect(array_keys(NotificationsPlugin::get()->getOptionalAlerts()))->toBe([DeviceAccountEvent::LoggedInFromNewDevice->value, AccountEvent::LoggedOutEverywhere->value]);
     expect(array_column(Guardian::getAuthenticatedPages(), 'page'))->toContain('alert-preferences');
     $this->get('/account/alerts')->assertOk()->assertSee('guardian test page: alert-preferences logged_in_from_new_device,logged_out_everywhere');
-});
+})->group('livewire');
 
 test('a muted alert is not sent', function () {
     $user = $this->createUser();
