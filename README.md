@@ -1,12 +1,12 @@
 # Laravel Guardian Notifications
 
-> Notifications for [Laravel Guardian](https://github.com/datalogix/laravel-guardian): the security events, sent by e-mail or another way.
+> Notifications for [Laravel Guardian](https://github.com/datalogix/laravel-guardian): the security events, sent to the user by e-mail or another way.
 
 ```bash
 composer require datalogix/laravel-guardian-notifications
 ```
 
-Installation, options and pages: **[docs](docs/notifications.md)**
+Documentation: **[docs](docs/notifications.md)**
 
 ## Testing
 
