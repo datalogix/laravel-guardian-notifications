@@ -25,11 +25,11 @@ class SecurityAlertNotification extends Notification implements ShouldBeEncrypte
      * @param  array<int, string>  $channels  `mail` and `database`, as the notifiable has them.
      */
     public function __construct(
-        public readonly SecurityEventType $event,
-        public readonly array $details = [],
-        public readonly ?string $forgotPasswordUrl = null,
-        public readonly ?array $action = null,
-        public readonly array $channels = ['mail'],
+        public SecurityEventType $event,
+        public array $details = [],
+        public ?string $forgotPasswordUrl = null,
+        public ?array $action = null,
+        public array $channels = ['mail'],
     ) {
         $this->afterCommit();
         $this->onConnection(config('guardian.queues.mail.connection'));
