@@ -6,7 +6,7 @@
 composer require datalogix/laravel-guardian-notifications
 ```
 
-Installation, options and pages: **[docs](https://github.com/datalogix/laravel-guardian/blob/main/docs/plugins/notifications.md)**
+Installation, options and pages: **[docs](docs/notifications.md)**
 
 ## Testing
 
