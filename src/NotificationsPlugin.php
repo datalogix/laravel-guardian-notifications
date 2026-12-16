@@ -111,6 +111,10 @@ class NotificationsPlugin extends AbstractPlugin
         if ($newDevice instanceof AccountEventType && $this->sends($newDevice) && ! $fortress->hasPlugin('devices')) {
             throw NotificationsConfigurationException::newDevicesWithoutTracking($fortress->getId());
         }
+
+        if ($this->getAlertPreferencesFeature()->isEnabled()) {
+            $fortress->ensurePasswordConfirmation('alertPreferences');
+        }
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace Datalogix\GuardianNotifications\Tests\Feature\Notifications;
 
 use Datalogix\Guardian\Fortress;
+use Datalogix\Guardian\Guardian;
 use Datalogix\GuardianDevices\DevicesPlugin;
 use Datalogix\GuardianDevices\Enums\DeviceAccountEvent;
 use Datalogix\GuardianNotifications\Framework\Livewire\Pages\AlertPreferences as AlertPreferencesPage;
@@ -28,6 +29,7 @@ beforeEach(function () {
 test('the livewire page is rate limited', function () {
     $user = $this->createUser();
     $this->actingAs($user);
+    Guardian::markPasswordConfirmed();
 
     Livewire::test(AlertPreferencesPage::class)->call('submit');
 

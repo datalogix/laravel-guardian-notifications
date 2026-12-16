@@ -2,6 +2,7 @@
 
 namespace Datalogix\GuardianNotifications\Framework\Inertia\Controllers;
 
+use Datalogix\Guardian\Exceptions\PasswordConfirmationException;
 use Datalogix\Guardian\Framework\Inertia\Controllers\PageController;
 use Datalogix\Guardian\Guardian;
 use Datalogix\GuardianNotifications\Actions\SaveAlertPreferences;
@@ -38,7 +39,11 @@ class AlertPreferencesController extends PageController
             return back();
         }
 
-        app(SaveAlertPreferences::class)($user, (array) $request->input('enabled', []));
+        try {
+            app(SaveAlertPreferences::class)($user, (array) $request->input('enabled', []));
+        } catch (PasswordConfirmationException $exception) {
+            return Guardian::redirectToPasswordConfirmation($exception, NotificationsPlugin::get()->getAlertPreferencesUrl());
+        }
 
         return $this->respond(NotificationsPlugin::get()->getAlertPreferencesFeature()->makeResponse(), $request);
     }

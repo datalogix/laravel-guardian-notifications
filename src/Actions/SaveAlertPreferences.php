@@ -3,14 +3,17 @@
 namespace Datalogix\GuardianNotifications\Actions;
 
 use Datalogix\Guardian\Actions\Concerns\HasRateLimiter;
+use Datalogix\Guardian\Guardian;
 use Datalogix\Guardian\Support\Database\UserAttributes;
 use Datalogix\GuardianNotifications\Exceptions\AlertPreferencesException;
+use Datalogix\GuardianNotifications\Exceptions\NotificationsPasswordConfirmationException;
 use Datalogix\GuardianNotifications\NotificationsPlugin;
 use Datalogix\GuardianNotifications\Support\Auth\AlertPreferences;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * `enabled` tells, by value, which optional alerts the user still gets: the others are turned off.
+ * `enabled` tells, by value, which optional alerts the user still gets: the others are turned off. It needs the
+ * password confirmed recently.
  */
 class SaveAlertPreferences
 {
@@ -21,6 +24,10 @@ class SaveAlertPreferences
      */
     public function __invoke(Model $user, array $enabled): void
     {
+        if (! Guardian::passwordWasRecentlyConfirmed()) {
+            throw NotificationsPasswordConfirmationException::requiredForSavingAlertPreferences();
+        }
+
         $plugin = NotificationsPlugin::get();
 
         $this->reserveAttempt(

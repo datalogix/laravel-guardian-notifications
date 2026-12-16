@@ -17,6 +17,7 @@ Fortress::make()->product()->default()->plugin(NotificationsPlugin::make());
 Run `php artisan migrate` once `alertPreferences` is on: the [preferences](#preferences) have a table.
 
 - Sending `logged_in_from_new_device` needs the [devices plugin](https://github.com/datalogix/laravel-guardian-devices/blob/main/docs/devices.md) on the fortress. Without it, validating the fortresses throws a `NotificationsConfigurationException`, as it does for a channel other than `mail` and `database`.
+- The [preferences](#preferences) ask for the password to be confirmed: with `alertPreferences`, the fortress needs `passwordConfirmation()`, which every preset has, or a `PasswordConfirmationConfigurationException` is thrown.
 
 ## What is sent
 
@@ -84,6 +85,8 @@ NotificationsPlugin::make(alertPreferences: true, optionalAlerts: ['oauth_linked
 ```
 
 `optionalAlerts` replaces the list, by enum case or value. A value the fortress doesn't send is left out, unknown ones too.
+
+The page and saving it ask for the password to be confirmed recently, like the other pages changing the security of the account: someone in a stolen session can't silence the alerts, like that of a new device, before doing anything else unseen.
 
 The data export of a user includes what it turned off (`notifications.muted_alerts`).
 

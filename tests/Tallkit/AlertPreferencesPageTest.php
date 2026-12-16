@@ -18,6 +18,7 @@ defineEnvironment(function () {
 
 test('the alert preferences page', function () {
     $this->actingAs($this->createUser(['email_verified_at' => now()]));
+    Guardian::markPasswordConfirmed();
 
     $this->assertRendersInBothLanguages(fn () => $this->get('/account/alerts'), [
         'Security alerts',
@@ -31,6 +32,7 @@ test('the alert preferences page', function () {
 
 test('the slots are placed like those of the inertia page', function () {
     $this->actingAs($this->createUser(['email_verified_at' => now()]));
+    Guardian::markPasswordConfirmed();
     Guardian::getCurrentOrDefaultFortress()
         ->slot('alert-preferences.before', 'before', livewire: fn () => '<p>slot: before</p>')
         ->slot('alert-preferences.after', 'after', livewire: fn () => '<p>slot: after</p>');
