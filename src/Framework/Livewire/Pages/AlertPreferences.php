@@ -2,6 +2,7 @@
 
 namespace Datalogix\GuardianNotifications\Framework\Livewire\Pages;
 
+use Datalogix\Guardian\Exceptions\PasswordConfirmationException;
 use Datalogix\Guardian\Framework\Livewire\Pages\Page;
 use Datalogix\Guardian\Guardian;
 use Datalogix\GuardianNotifications\Actions\SaveAlertPreferences;
@@ -38,6 +39,8 @@ class AlertPreferences extends Page
 
         try {
             app(SaveAlertPreferences::class)($user, $this->enabled);
+        } catch (PasswordConfirmationException $exception) {
+            return Guardian::redirectToPasswordConfirmation($exception, NotificationsPlugin::get()->getAlertPreferencesUrl());
         } catch (AlertPreferencesException $exception) {
             $this->flashFailure($exception);
 

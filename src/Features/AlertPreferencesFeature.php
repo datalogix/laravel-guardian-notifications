@@ -39,6 +39,8 @@ class AlertPreferencesFeature extends Feature
 
     public function registerRoutes(): void
     {
-        $this->registerPageRoute($this->getRouteSlug(), $this->fortress->getAuthenticatedMiddleware());
+        // The password is confirmed before the page too, not only by the action on submit: turning an alert off
+        // must not be the first thing someone in a stolen session does, unseen.
+        $this->registerPageRoute($this->getRouteSlug(), array_filter([...$this->fortress->getAuthenticatedMiddleware(), $this->fortress->getPasswordConfirmationMiddleware()]));
     }
 }

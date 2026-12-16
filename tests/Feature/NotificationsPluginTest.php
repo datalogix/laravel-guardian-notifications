@@ -3,6 +3,7 @@
 namespace Datalogix\GuardianNotifications\Tests\Feature;
 
 use Datalogix\Guardian\Enums\AccountEvent;
+use Datalogix\Guardian\Exceptions\PasswordConfirmationConfigurationException;
 use Datalogix\Guardian\Fortress;
 use Datalogix\Guardian\FortressRegistry;
 use Datalogix\Guardian\Guardian;
@@ -97,4 +98,21 @@ test('an unknown channel is refused', function () {
     $registry->register(Fortress::make()->id('default')->default()->basic()->plugin(NotificationsPlugin::make(channels: ['mail', 'sms'])));
 
     expect(fn () => $registry->validate())->toThrow(NotificationsConfigurationException::class);
+});
+
+test('the preferences need the password confirmation of the fortress', function () {
+    $registry = new FortressRegistry;
+    $registry->register(Fortress::make()->id('default')->default()->login()->plugin(NotificationsPlugin::make(alertPreferences: true)));
+
+    expect(fn () => $registry->validate())->toThrow(
+        PasswordConfirmationConfigurationException::class,
+        PasswordConfirmationConfigurationException::missing('default', 'alertPreferences')->getMessage(),
+    );
+});
+
+test('without the preferences the password confirmation is not needed', function () {
+    $registry = new FortressRegistry;
+    $registry->register(Fortress::make()->id('default')->default()->login()->plugin(NotificationsPlugin::make()));
+
+    expect(fn () => $registry->validate())->not->toThrow(PasswordConfirmationConfigurationException::class);
 });

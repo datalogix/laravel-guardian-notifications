@@ -5,6 +5,7 @@ namespace Datalogix\GuardianNotifications\Tests\Feature\Notifications;
 use Datalogix\Guardian\Enums\AccountEvent;
 use Datalogix\Guardian\Events\CollectingUserData;
 use Datalogix\Guardian\Events\ForgettingUserData;
+use Datalogix\Guardian\Exceptions\PasswordConfirmationException;
 use Datalogix\Guardian\Fortress;
 use Datalogix\Guardian\Guardian;
 use Datalogix\Guardian\Testing\Fixtures\User;
@@ -35,11 +36,13 @@ beforeEach(function () {
 function mute(User $user, array $enabled = []): void
 {
     test()->actingAs($user);
+    Guardian::markPasswordConfirmed();
     app(SaveAlertPreferences::class)($user, $enabled);
 }
 
 test('the page lists the optional alerts the fortress sends', function () {
     $this->actingAs($this->createUser());
+    Guardian::markPasswordConfirmed();
 
     expect(array_keys(NotificationsPlugin::get()->getOptionalAlerts()))->toBe([DeviceAccountEvent::LoggedInFromNewDevice->value, AccountEvent::LoggedOutEverywhere->value]);
     expect(array_column(Guardian::getAuthenticatedPages(), 'page'))->toContain('alert-preferences');
@@ -92,6 +95,7 @@ test('the data export gets them and deleting the user forgets them', function ()
 test('the livewire page saves them', function () {
     $user = $this->createUser();
     $this->actingAs($user);
+    Guardian::markPasswordConfirmed();
 
     Livewire::test(AlertPreferencesPage::class)
         ->assertSet('enabled', [DeviceAccountEvent::LoggedInFromNewDevice->value => true, AccountEvent::LoggedOutEverywhere->value => true])
@@ -122,4 +126,32 @@ test('the livewire page saves nothing without a user', function () {
         ->assertSet('enabled', [])
         ->call('submit')
         ->assertNoRedirect();
+})->group('livewire');
+
+test('turning them off needs the password confirmed recently', function () {
+    // Someone in a stolen session must not silence the alerts before doing anything else.
+    $user = $this->createUser();
+    $this->actingAs($user);
+
+    expect(fn () => app(SaveAlertPreferences::class)($user, []))->toThrow(PasswordConfirmationException::class, 'Please confirm your password before changing your security alerts.')
+        ->and(app(AlertPreferences::class)->mutedBy($user))->toBe([]);
+});
+
+test('the page asks to confirm the password first', function () {
+    $this->actingAs($this->createUser());
+
+    $this->get('/account/alerts')->assertRedirect(url('/confirm-password'));
+});
+
+test('the livewire page sends to the password confirmation', function () {
+    $user = $this->createUser();
+    $this->actingAs($user);
+
+    Livewire::test(AlertPreferencesPage::class)
+        ->set('enabled.'.DeviceAccountEvent::LoggedInFromNewDevice->value, false)
+        ->call('submit')
+        ->assertRedirect(url('/confirm-password'));
+
+    expect(app(AlertPreferences::class)->mutedBy($user))->toBe([])
+        ->and(session('url.intended'))->toBe(url('/account/alerts'));
 })->group('livewire');
