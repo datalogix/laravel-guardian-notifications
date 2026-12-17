@@ -47,7 +47,7 @@ NotificationsPlugin::make(only: [])                                // none
 - An event recorded with `notifyUser: false` is never sent.
 - A user gets at most `throttle` (3) alerts of each type an hour, per fortress. The others are skipped; the event is still recorded.
 
-`php artisan about` warns when a fortress sends none. `NotificationsPlugin::sendsFor($fortress, $event)` tells whether it sends one.
+`php artisan about` warns when a fortress sends none. `NotificationsPlugin::sendsFor($fortress, $event)` tells whether it sends one. The plugin tells the fortress too (`notifiesUsersWhen()`), so other plugins can rely on `$fortress->notifiesUsersOf($event)`, like the account plugin requiring `email_changed`.
 
 ## How it is sent
 

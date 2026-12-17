@@ -93,6 +93,28 @@ test('a fortress with the plugin sends what it turns on', function () {
     expect(NotificationsPlugin::get()->getFortress())->toBe($fortress);
 });
 
+test('the fortress tells others which events it notifies its users of', function () {
+    $fortress = Guardian::getCurrentOrDefaultFortress();
+
+    expect($fortress->notifiesUsersOf(AccountEvent::PasswordChanged))->toBeTrue();
+    expect($fortress->notifiesUsersOf('password_reset'))->toBeTrue();
+    expect($fortress->notifiesUsersOf(DeviceAccountEvent::LoggedInFromNewDevice))->toBeFalse();
+    expect($fortress->notifiesUsersOf(AccountEvent::LoggedIn))->toBeFalse();
+});
+
+test('the events left out are not notified, nor any when the plugin sends none', function () {
+    $plugin = added(NotificationsPlugin::make(except: [AccountEvent::PasswordChanged]));
+    $fortress = $plugin->getFortress();
+
+    expect($fortress->notifiesUsersOf(AccountEvent::PasswordChanged))->toBeFalse();
+    expect($fortress->notifiesUsersOf(AccountEvent::PasswordReset))->toBeTrue();
+
+    $plugin->configure(only: []);
+
+    expect($fortress->notifiesUsersOf(AccountEvent::PasswordReset))->toBeFalse();
+    expect(Fortress::make()->id('other')->notifiesUsersOf(AccountEvent::PasswordReset))->toBeFalse();
+});
+
 test('an unknown channel is refused', function () {
     $registry = new FortressRegistry;
     $registry->register(Fortress::make()->id('default')->default()->basic()->plugin(NotificationsPlugin::make(channels: ['mail', 'sms'])));
