@@ -49,7 +49,7 @@ class SecurityAlertSender
         $notification = fn (array $channels) => app(SecurityAlertNotification::class, [
             'event' => $event,
             'details' => $details,
-            'forgotPasswordUrl' => $recorded->fortress->getForgotPasswordFeature()->getUrl(),
+            'forgotPasswordUrl' => $recorded->fortress->getForgotPasswordFeature()->getEmailUrl(),
             'action' => $event->action($details, $recorded->fortress),
             'channels' => $channels,
         ])->locale($this->locale($recorded->user));
