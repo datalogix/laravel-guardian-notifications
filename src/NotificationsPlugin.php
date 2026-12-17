@@ -96,7 +96,8 @@ class NotificationsPlugin extends AbstractPlugin
             ->migration(dirname(__DIR__).'/database/migrations/2026_01_01_000700_create_alert_preferences_table.php', fn (): bool => $this->hasPreferences());
 
         $fortress
-            ->sendsEmailsWhen('notifications', fn (): bool => ! $this->sender instanceof Closure && in_array('mail', $this->channels, true) && $this->sendsAny());
+            ->sendsEmailsWhen('notifications', fn (): bool => ! $this->sender instanceof Closure && in_array('mail', $this->channels, true) && $this->sendsAny())
+            ->notifiesUsersWhen('notifications', fn (AccountEventType $event, Fortress $fortress): bool => static::sendsFor($fortress, $event));
     }
 
     public function validate(Fortress $fortress): void
